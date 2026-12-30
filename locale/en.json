@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Adaptive Context Window",
+    "description": "Learns the model route's real input window from what the server accepts and refuses, and moves the compaction trigger to match it. Headroom scales with the window and the safety margin tightens as refusals accumulate. Every knob is editable on the settings page."
+  }
+}

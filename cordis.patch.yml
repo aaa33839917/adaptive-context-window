@@ -1,0 +1,41 @@
+# Host plane, not a preset: this is a per-route policy for one model, so it belongs
+# where the route lives. A host listener sees every agent regardless of which preset
+# composed it, so "which sessions it applies to" is no longer a function of preset
+# membership, and the plugin is not part of any preset revision — a running session
+# picks it up on the next boot.
+#
+# The plugin resolves the compaction service through `agent.ctx`, so it uses the same
+# instance the agent's own policy uses. The host `compaction-basic` row is re-enabled
+# only as the fallback for presets that mount no backend of their own (e.g. `minimal`);
+# for presets that do, their realm instance wins and there is still exactly one engine
+# per session. With `onlyWhenLearned: true` the plugin defers to the backend until it
+# has observed something the declared capacity does not show, so per step boundary
+# exactly one decision-maker acts.
+#
+# `headroomRatio` keeps the plugin's own trigger fair on small windows: the headroom
+# is the smaller of `headroomTokens` and `effective × headroomRatio`, so a 262k route
+# is no longer dominated by a reserve sized for million-token routes. `providers`
+# covers both local provider spellings in use; entries ending in `*` prefix-match.
+- id: compaction-basic
+  name: '@deepseek-ai/dsh-compaction-basic'
+  disabled: false
+
+- id: tool-result-pruner
+  name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+  disabled: false
+
+- insert:
+    - id: adaptive-context-window
+      name: '@local/adaptive-context-window'
+      config:
+        providers: [localllm, local-llm]
+        thresholdRatio: 0.8
+        retainRatio: 0.16
+        headroomTokens: 65536
+        headroomRatio: 0.0625
+        safetyMarginTokens: 4096
+        marginStepTokens: 2048
+        maxSafetyMarginTokens: 32768
+        evidenceTtlEvents: 0
+        onlyWhenLearned: true
+        logDecisions: true
